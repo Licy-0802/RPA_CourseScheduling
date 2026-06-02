@@ -21,4 +21,8 @@ contextBridge.exposeInMainWorld('rpaAPI', {
     ipcRenderer.on('automation:progress', listener)
     return () => ipcRenderer.removeListener('automation:progress', listener)
   },
+
+  // 字体加载（主进程读文件，绕过 Electron 网络层）
+  loadFont: (fontName: string) =>
+    ipcRenderer.invoke('font:load', fontName),
 })
