@@ -29,6 +29,7 @@
               <el-option label="文本域" value="textarea" />
               <el-option label="下拉选择（原生select）" value="select" />
               <el-option label="下拉选择（自定义组件）" value="select-custom" />
+              <el-option label="下拉选择（Select2）" value="select2" />
               <el-option label="点击" value="click" />
             </el-select>
           </template>
@@ -68,9 +69,9 @@
         >
           <template #default="{ row }">
             <el-input
-              v-if="field.type === 'input' || field.type === 'textarea' || field.type === 'select-custom'"
+              v-if="field.type === 'input' || field.type === 'textarea' || field.type === 'select-custom' || field.type === 'select2'"
               v-model="row[field.label]"
-              :placeholder="field.type === 'select-custom' ? '填写要选择的选项文本' : '请输入' + field.label"
+              :placeholder="field.type === 'select-custom' || field.type === 'select2' ? '填写要选择的选项文本' : '请输入' + field.label"
               size="small"
             />
             <el-select

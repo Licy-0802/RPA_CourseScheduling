@@ -6,7 +6,7 @@ import { join } from 'path'
 interface FieldMapping {
   label: string
   selector: string
-  type: 'input' | 'select' | 'select-custom' | 'click' | 'textarea'
+  type: 'input' | 'select' | 'select-custom' | 'select2' | 'click' | 'textarea'
   value?: string
 }
 
@@ -222,12 +222,15 @@ async function fillField(page: Page, mapping: FieldMapping, value: string): Prom
 
   await page.waitForSelector(selector, { state: 'visible', timeout: 5000 })
 
+  // 平台适配：macOS 用 Meta+a，Windows/Linux 用 Control+a
+  const selectAllKey = process.platform === 'darwin' ? 'Meta+a' : 'Control+a'
+
   switch (type) {
     case 'input':
       // 先清空再填写，兼容 readonly 的 Element UI input
       await page.click(selector)
       await page.waitForTimeout(100)
-      await page.keyboard.press('Meta+a')  // macOS 全选
+      await page.keyboard.press(selectAllKey)
       await page.waitForTimeout(50)
       await page.keyboard.press('Backspace')
       await page.waitForTimeout(50)
@@ -237,7 +240,7 @@ async function fillField(page: Page, mapping: FieldMapping, value: string): Prom
     case 'textarea':
       await page.click(selector)
       await page.waitForTimeout(100)
-      await page.keyboard.press('Meta+a')
+      await page.keyboard.press(selectAllKey)
       await page.keyboard.press('Backspace')
       await page.keyboard.type(value, { delay: 30 })
       break
@@ -253,6 +256,22 @@ async function fillField(page: Page, mapping: FieldMapping, value: string): Prom
       // 在下拉列表中查找并点击匹配文本的选项
       const option = page.locator('.el-select-dropdown__item, .el-cascader-node').getByText(value, { exact: false })
       await option.click()
+      await page.waitForTimeout(300)
+      break
+
+    case 'select2':
+      // Select2 组件：点击 → 输入搜索 → 点击匹配选项
+      await page.click(selector)
+      await page.waitForTimeout(400)
+      // 在 Select2 搜索框中输入文本
+      const searchBox = page.locator('.select2-search__field').first()
+      if (await searchBox.isVisible().catch(() => false)) {
+        await searchBox.fill(value)
+        await page.waitForTimeout(600)
+      }
+      // 点击匹配文本的选项（支持模糊匹配）
+      const select2Option = page.locator('.select2-results__option').getByText(value, { exact: false })
+      await select2Option.click()
       await page.waitForTimeout(300)
       break
 
